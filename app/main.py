@@ -113,6 +113,31 @@ def create_app() -> FastAPI:
             },
         }
 
+    @app.get("/db-status", tags=["System"])
+    def database_status():
+        """Check MongoDB connection status."""
+        from app.services.store import _mongo_available, client, DB_NAME
+
+        is_connected = _mongo_available()
+
+        if is_connected:
+            try:
+                server_info = client.server_info()
+                return {
+                    "status": "connected",
+                    "database": DB_NAME,
+                    "mongodb_version": server_info.get("version", "unknown"),
+                    "connection": "MongoDB Atlas" if "mongodb.net" in str(client.address) else "Local MongoDB",
+                }
+            except Exception as e:
+                return {"status": "error", "database": DB_NAME, "error": str(e)}
+        else:
+            return {
+                "status": "disconnected",
+                "database": DB_NAME,
+                "message": "Using in-memory fallback storage",
+            }
+
     @app.get("/", tags=["System"])
     def root():
         """Root endpoint with API info."""

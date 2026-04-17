@@ -20,6 +20,7 @@ Connection string comes from the MONGO_URI environment variable.
 import os
 import copy
 import logging
+import certifi
 from pymongo import MongoClient, DESCENDING
 from pymongo.errors import PyMongoError
 from app.data.mock_data import SEED_WORKERS
@@ -30,10 +31,14 @@ logger = logging.getLogger("gigshield.store")
 # Connection
 # ---------------------------------------------------------------------------
 
-MONGO_URI = os.getenv("MONGO_URI", "mongodb://localhost:27017")
+MONGO_URI = os.getenv("MONGO_URI", "mongodb+srv://2300040156ece_db_user:RCBZoQ9b69430mqk@cluster1.te6hnxh.mongodb.net/?appName=Cluster")
 DB_NAME = os.getenv("MONGO_DB", "gigshield")
 
-client: MongoClient = MongoClient(MONGO_URI, serverSelectionTimeoutMS=3000)
+client: MongoClient = MongoClient(
+    MONGO_URI,
+    serverSelectionTimeoutMS=3000,
+    tlsCAFile=certifi.where()
+)
 db = client[DB_NAME]
 
 # ---------------------------------------------------------------------------
@@ -92,6 +97,10 @@ def _mongo_available() -> bool:
 def ensure_indexes():
     """Create indexes for fast lookups. Silently skips if Mongo is down."""
     try:
+        # Test connection
+        client.admin.command("ping")
+        logger.info("✓ MongoDB connected successfully to: %s", DB_NAME)
+
         users_col.create_index("phone", unique=True)
         users_col.create_index("id", unique=True)
         workers_col.create_index("id", unique=True)
